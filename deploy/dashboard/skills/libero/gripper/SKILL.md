@@ -1,0 +1,1 @@
+Use only StreamRUA DSL, one line per command. After open, withdraw vertically when clear before the next acquisition. Do not output a new pick in the same plan as release. Never invent object refs or use a different item to probe support.

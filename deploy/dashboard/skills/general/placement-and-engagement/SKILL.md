@@ -1,0 +1,1 @@
+Distinguish on-top support from containment. Check alignment and support before releasing. After release withdraw vertically, then verify the load stayed on the intended receiver without help from the hand.

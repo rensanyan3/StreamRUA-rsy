@@ -1,0 +1,1 @@
+Enumerate requested items in the current scene. Track each separately. Verify the last placement before picking a remaining item. Skip already completed items, never move the receiver. Recheck full coverage before done.

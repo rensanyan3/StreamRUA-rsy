@@ -1,0 +1,1 @@
+Verify the requested relation after withdrawal, not just a successful command. For a completed goal output done with a short summary and no additional manipulation. If uncertain, inspect the unresolved relation first. Do not repeat a completed operation.

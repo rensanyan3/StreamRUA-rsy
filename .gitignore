@@ -1,0 +1,80 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+.venv*/
+.uv_py310/
+.models/
+venv/
+
+# Secrets & local environment overrides
+.env
+.env.*
+!.env.example
+*.key
+.inferhub_key
+.tmp/
+
+# Large model weights, datasets & external repos
+checkpoints/
+data/
+third_party/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+*.tar
+*.tar.gz
+*.zip
+*.hdf5
+*.h5
+*.mp4
+*.avi
+
+# Local evaluation logs & run artifacts (tracked curated files can still be force-added with `git add -f` if needed)
+outputs/
+*.tmp.*
+.cache/
+results/
+
+# LaTeX build artifacts (keep paper/main.pdf & paper/figures/*.pdf)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/*.toc
+
+# OS / editor noise
+.DS_Store
+*.swp
+*.swo
+*~
+MUJOCO_LOG.TXT
+
+# Local simulator installation and sessions
+/deploy/LIBERO/
+/deploy/sam3/
+/deploy/config/
+/deploy/diagnosis/
+/deploy/task4.png
+/deploy/dashboard/.url
+/deploy/dashboard/*lock
+*.pid
+*.log
+*.pem
+*.p12
+/cache/
+/tmp/

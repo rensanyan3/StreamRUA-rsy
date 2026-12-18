@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StreamRUA · 实时操作台 · WSL2 3060</title>
+<style>
+*{box-sizing:border-box}body{background:#090e18;color:#dae4f2;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:0}main{max-width:1320px;margin:auto;padding:22px 3vw}header,.row,.bar,form{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{margin-bottom:18px}b{color:#f4f8ff}h1{font-size:21px;line-height:25px;border-left:4px solid #38bdf8;padding-left:10px;margin:0}small,.muted,label{color:#91a4bd;font-size:13px}i{font-style:normal}#lamp{margin-left:auto;color:#fbbf24}.green{color:#34d399!important}.mono,code,pre,time{font:13px/1.6 ui-monospace,Menlo,monospace}section,form{border:1px solid #223048;border-radius:13px;background:#0f1726;padding:15px;margin-bottom:14px;min-width:0}.grid{display:grid;grid-template-columns:minmax(0,2.45fr) minmax(260px,1fr);gap:14px}h2{margin:0;color:#9dabbe;font-weight:500;font-size:13px;letter-spacing:.06em}.bar{justify-content:space-between;margin-bottom:12px}.views{position:relative;aspect-ratio:2;display:grid;place-items:center;background:#090e18;overflow:hidden;border-radius:7px}.views img{width:100%;position:absolute;inset:0;height:100%}.views:after{content:"";position:absolute;left:50%;height:100%;width:3px;background:#0f1726}.tag{position:absolute;bottom:10px;left:10px;background:#091321de;color:#d2edff;font-size:12px;padding:4px 10px;border-radius:5px}.right{left:calc(50% + 10px)}#instruction{font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:90px;overflow:auto;margin:8px 0 14px}#live{color:#38bdf8;overflow-wrap:anywhere}pre{height:116px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#090f1b;color:#8ed9fe;padding:10px;margin:8px 0 14px;border-radius:6px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}time{font-size:18px;color:#f4f8ff}input,button,textarea,a{font:inherit;border-radius:8px;padding:10px 14px;color:inherit}input,textarea{background:#090f1b;border:1px solid #334461;min-width:0}textarea{flex:1 1 460px;resize:vertical;height:66px}input:focus,textarea:focus{outline:1px solid #38bdf8}button,a{cursor:pointer;background:#38bdf8;color:#041321;border:1px solid transparent;font-weight:600;text-decoration:none}button:disabled{opacity:.45;cursor:default}#stop{background:#271b2a;color:#fda4af;border-color:#663247}a{font-size:12px;padding:6px 10px}canvas{display:block;width:100%;height:93px}#notice{min-height:23px;color:#ffcd82;overflow-wrap:anywhere}#path{word-break:break-all;color:#91a4bd;font-size:12px}#key{width:210px}#progress{display:block;width:100%;accent-color:#38bdf8;height:5px;margin:10px 0}.task{min-height:48px}.state{color:#38bdf8}@media(max-width:870px){.grid{grid-template-columns:1fr}main{padding:15px}section{padding:10px}#lamp{margin:0}pre{height:85px}}
+#review:not([hidden]){display:flex;gap:12px;align-items:center;margin-top:7px;border-top:1px solid #223048;padding-top:9px;flex-wrap:wrap}
+#seek{flex:1;min-width:100px;cursor:pointer;accent-color:#38bdf8;margin:0;padding:0;height:20px}
+#rangeLabel{font:12px Menlo,monospace;color:#b4c9df}
+#latest{padding:4px 10px;background:#122439;border-color:#28445c;color:#89d9ff;font-size:12px}
+#timeline.review{touch-action:pan-y;cursor:grab}
+#timeline.review:active{cursor:grabbing}
+</style>
+<main>
+<header><h1>StreamRUA</h1><span>实时操作台</span><small>Franka Panda　/　DeepSeek Flash</small><span id="lamp">● 正在连接</span><input type="password" autocomplete="off" placeholder="DeepSeek API Key" id="key" aria-label="DeepSeek API Key"></header>
+<div class="grid"><section>
+<div class="bar"><h2>实时观测　/　CAMERAS</h2><span id="phase" class="state">等待连接</span><time id="clock">00:00.0</time></div>
+<div class="views"><span id="placeholder">发送指令后显示画面</span><img id="image" alt="双相机实时画面" hidden><span class="tag">外部相机 · Agent View</span><span class="tag right">腕部相机 · Wrist</span></div>
+</section>
+<section><h2>当前指令</h2><div class="task" id="instruction">等待输入</div>
+<div class="stats"><div><label>控制步数</label><br><time id="steps">0</time> <small>/ 2000</small></div><div><label>决策轮数</label><br><time id="turn">0</time> <small>/ 20</small></div></div><progress max="2000" value="0" id="progress"></progress>
+<h2>模型指令流　/　DSL</h2><pre id="dsl">—</pre>
+<h2>机械臂动作</h2><code id="live">—</code></section></div>
+<section><div class="bar"><h2>推理与执行　/　<span id="windowTitle">最近 12 秒</span></h2><small>橙色竖线表示指令切换</small><a id="video" hidden>下载 MP4</a></div><canvas id="timeline"></canvas>
+<div id="review" hidden>
+<label for="seek">回看</label><input type="range" id="seek" min="0" step="1" value="0" aria-label="回看推理与执行时间段">
+<output id="rangeLabel" for="seek"></output><button type="button" id="latest">回到末尾</button>
+</div></section>
+<div style="margin:12px 0"><label>执行模式　<select id="mode" style="font:inherit;background:#121e31;color:#edf4ff;padding:6px;border-radius:6px">
+<option value="skills">技能增强</option><option value="sim">技能增强 + 仿真辅助（单物体堆叠）</option><option value="off">原版</option></select></label>
+<label style="display:inline-flex;gap:6px;align-items:center;margin-left:12px"><input type="checkbox" id="judge" style="accent-color:#38bdf8" disabled>模型验收 · 完成即停</label>
+<small id="cost" hidden>每轮动作后或声明完成时额外调用 DeepSeek，仿真堆叠优先使用物理验收。</small>
+<div id="verdict" role="status" style="color:#7dd3fc;margin-top:5px"></div>
+<small id="skills" style="display:block;overflow-wrap:anywhere;margin-top:7px"></small></div>
+<form id="send"><textarea required maxlength="1500" id="prompt" placeholder="输入任务，例如：把牛奶放入篮子。运行中可输入新指令替换当前目标。" aria-label="任务指令"></textarea><button id="go" disabled>开始执行</button><button id="stop" type="button" disabled>停止</button></form>
+<div id="notice" role="status"></div><div id="path"></div>
+<small>⌘ + Enter 发送　·　切换指令保留当前物体位置　·　新一轮从初始场景开始　·　每轮最多 180 秒</small>
+</main>
+<script>
+const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const token=location.hash.slice(1)||sessionStorage.session||'';
+if(token){sessionStorage.session=token;history.replaceState(null,'',location.pathname)}
+let s={},busy=false,online=false,oldURL='',start=0,issue='',keySet=false;
+const api=(url,options={})=>fetch(url,{...options,cache:'no-store',headers:{'X-Session':token,'Content-Type':'application/json'}});
+const running=()=>['starting','running'].includes(s.phase);
+const statusNames={success:'已验证完成',idle:'待命',starting:'正在加载仿真',running:'运行中',stopping:'正在停止',finished:'已结束',stopped:'用户停止',done:'模型已结束任务',budget:'达到步数上限',max_turns:'达到轮数上限',timeout:'达到时间上限',stuck:'动作重复，已停止',error:'运行出错'};
+function update(){
+ $('judge').disabled=!s.review_supported||busy||running()||s.phase==='stopping';
+ if(running())$('judge').checked=!!s.review;
+ $('cost').hidden=!$('judge').checked;
+ $('verdict').textContent=s.review_note?'模型验收 · '+s.review_note:'';
+ $('mode').disabled=!s.skill_version||busy||running()||s.phase==='stopping';
+ if(running()&&s.mode)$('mode').value=s.mode;
+ $('skills').textContent=online&&!s.skill_version?'旧服务仍在运行，重启 Dashboard 后启用技能':s.skill_note||'';
+ $('lamp').textContent=online?(s.sam?'● 3060 · SAM3 就绪':'● SAM3 加载中'):'● 连接中断';
+ $('lamp').classList.toggle('green',online&&s.sam);
+ $('phase').textContent=statusNames[s.reason]||statusNames[s.phase]||s.reason||'等待连接';
+ $('instruction').textContent=s.task||'等待输入';
+ $('steps').textContent=s.step||0;$('turn').textContent=s.turn||0;$('progress').value=s.step||0;
+ $('go').textContent=running()?'改为新指令':'开始执行';
+ $('go').disabled=busy||!online||!s.sam||s.phase==='stopping'||!!s.pending;
+ $('stop').disabled=busy||!online||!running();
+ $('notice').textContent=issue||s.error||(s.pending?'等待接管：'+s.pending:'');
+ $('path').textContent=s.id?'deploy/results/'+s.id+'/':'';
+ $('video').hidden=!s.video;
+ $('key').placeholder=s.has_key?'服务器已配置密钥':'DeepSeek API Key';
+ const d=$('dsl');if(d.textContent!==(s.lines||'—')){d.textContent=s.lines||'—';d.scrollTop=d.scrollHeight}
+ const e=(s.events||[]).filter(e=>e.event.startsWith('motion')).pop();
+ $('live').textContent=running()&&e?.event==='motion'?e.text:'—';
+}
+async function poll(){
+ while(true){
+  try{
+   let r=await api('/status',{signal:AbortSignal.timeout(4500)});
+   if(r.status===403){issue='请使用终端打印的完整 Dashboard 地址打开页面。';online=false;update();return}
+   if(!r.ok)throw Error();
+   const next=await r.json();
+   if(next.id!==s.id){$('image').hidden=true;issue='';reviewStart=null;historyEvents.clear();drag=null}
+   // Merge overlapping snapshots from older servers that cap the event buffer.
+   for(const e of next.events||[]){
+    if(['motion','motion_end','sse','sse_end'].includes(e.event)||e.event.startsWith('instruction_override'))
+      historyEvents.set(e.event+'@'+e.t,e)
+   }
+   s=next;online=true;start=performance.now();update()
+  }catch{online=false;update()}
+  await sleep(200)
+ }
+}
+async function frames(){
+ while(true){
+  try{
+   const r=await api('/frames');if(r.status===403)return;
+   if(!r.ok)throw Error();
+   const reader=r.body.getReader();let b=new Uint8Array();
+   while(true){
+    const {done,value}=await reader.read();if(done)break;
+    const v=new Uint8Array(b.length+value.length);v.set(b);v.set(value,b.length);b=v;
+    while(b.length>=4){
+     const n=new DataView(b.buffer,b.byteOffset).getUint32(0);if(n>4000000)throw Error();if(b.length<n+4)break;
+     const url=URL.createObjectURL(new Blob([b.slice(4,n+4)],{type:'image/jpeg'}));
+     b=b.slice(n+4);$('image').src=url;$('image').hidden=false;
+     if(oldURL)URL.revokeObjectURL(oldURL);oldURL=url;
+    }
+   }
+  }catch{}
+  await sleep(1000)
+ }
+}
+async function action(type){
+ if(busy)return;
+ let prompt=$('prompt').value.trim();if(type!=='stop'&&!prompt)return;
+ busy=true;issue='';update();
+ try{
+  const r=await api('/control',{method:'POST',body:JSON.stringify({action:type,review:$('judge').checked,mode:$('mode').value,id:s.id,prompt,key:type==='start'?$('key').value:''})});
+  if(!r.ok)throw Error((await r.json()).detail||'请求失败');
+  if(type!=='stop')$('prompt').value='';
+  await sleep(350)
+ }catch(e){issue=e.message}
+ finally{busy=false;update()}
+}
+$('send').onsubmit=e=>{e.preventDefault();if(!$('go').disabled)action(running()?'override':'start')};
+$('stop').onclick=()=>action('stop');
+$('prompt').onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter')$('send').requestSubmit()};
+$('video').onclick=async()=>{
+ const r=await api('/video?run='+encodeURIComponent(s.id));if(!r.ok)return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=s.id+'.mp4';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+};
+let reviewStart=null,drag=null;
+const historyEvents=new Map(),seek=$('seek'),timeline=$('timeline');
+const canReview=()=>s.phase==='finished'&&s.elapsed>12;
+function scrollToTime(t){
+ if(!canReview())return;
+ reviewStart=Math.max(0,Math.min(t,s.elapsed-12));
+ chart()
+}
+seek.oninput=()=>scrollToTime(seek.valueAsNumber/1000);
+seek.onkeydown=e=>{
+ if(!canReview())return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();scrollToTime(seek.valueAsNumber/1000+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:.1))
+ }
+};
+$('latest').onclick=()=>{reviewStart=null;chart()};
+timeline.onpointerdown=e=>{
+ if(!canReview()||e.button!==0||!e.isPrimary)return;
+ timeline.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,x:e.clientX,t:reviewStart??s.elapsed-12}
+};
+timeline.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const w=timeline.clientWidth;
+ scrollToTime(drag.t-(e.clientX-drag.x)*12/(w-(w<500?74:120)-2))
+};
+timeline.onpointerup=timeline.onpointercancel=timeline.onlostpointercapture=()=>{drag=null};
+function chart(){
+ const el=$('timeline'),w=el.clientWidth,h=93,u=window.devicePixelRatio||1;
+ if(w<160)return;
+ el.width=w*u;el.height=h*u;const c=el.getContext('2d');c.scale(u,u);
+ const now=(s.elapsed||0)+(online&&running()?Math.min(.5,(performance.now()-start)/1000):0);
+ const review=canReview(),end=review&&reviewStart!==null?reviewStart+12:Math.max(12,now);
+ $('review').hidden=!review;
+ timeline.classList.toggle('review',review);
+ $('windowTitle').textContent=s.phase==='finished'?(review?'拖动回看':'完整任务'):'最近 12 秒';
+ if(review){
+  seek.max=Math.round((now-12)*1000);
+  seek.value=Math.round((end-12)*1000);
+  const label=(end-12).toFixed(1)+' – '+end.toFixed(1)+' / '+now.toFixed(1)+' 秒';
+  $('rangeLabel').textContent=label;
+  seek.setAttribute('aria-valuetext',label);
+  $('latest').disabled=end>=now-.0005
+ }
+ $('clock').textContent=String(Math.floor(now/60)).padStart(2,'0')+':'+(now%60).toFixed(1).padStart(4,'0');
+ const left=w<500?74:120,x=t=>left+(w-left-2)*(1-(end-t)/12);
+ c.font='12px Menlo,monospace';
+ for(let j=0;j<2;j++){
+  let y=5+34*j;c.fillStyle='#9dafc9';c.fillText(j?(w<500?'动作':'Arm Motion'):(w<500?'推理':'StreamRUA SSE'),1,y+17);
+  c.fillStyle='#090f1b';c.fillRect(left,y,w-left,25)
+ }
+ c.fillStyle='#8092ad';
+ for(let t=Math.ceil((end-12)/2)*2;t<=end;t+=2)c.fillText(t+'s',Math.min(w-31,x(t)),86);
+ c.beginPath();c.rect(left,0,w-left,68);c.clip();
+ let marks=[];
+ for(const e of historyEvents.values()){
+  for(const [j,kind] of ['sse','motion'].entries()){
+   if(e.event===kind)marks[j]=e;
+   if(e.event===kind+'_end'&&marks[j]){bar(marks[j],e.t,j);marks[j]=null}
+  }
+ }
+ marks.forEach((e,j)=>{if(e)bar(e,now,j)});
+ for(const e of historyEvents.values())if(e.event.startsWith('instruction_override')){c.fillStyle='#f5a623';c.fillRect(x(e.t),0,2,68)}
+ function bar(e,to,j){
+  if(to<end-12||e.t>end)return;
+  const x0=Math.max(left,x(e.t));
+  let width=Math.max(2,Math.min(w,x(to))-x0),y=5+j*34;c.fillStyle=e.color||'#087fae';c.fillRect(x0,y,width,25);
+  let txt=e.label||'SSE';if(width>c.measureText(txt).width+6){c.fillStyle='white';c.fillText(txt,x0+3,y+17)}
+ }
+}
+poll();frames();setInterval(chart,100)
+</script></html>

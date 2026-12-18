@@ -1,0 +1,1 @@
+Select a reachable grip with free finger clearance and room for the next placement. After close, check attachment by relative motion on a short lift. On empty grasp reacquire the source before correcting approach.

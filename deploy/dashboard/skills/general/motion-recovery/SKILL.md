@@ -1,0 +1,1 @@
+Read the latest failure and fresh view. Discard queued intentions. A stall can be contact, not a missed target. Do not push through contact. On slip reacquire the original object. On a denied release correct clearance and alignment, never bypass a safety check. Change approach rather than repeating an unchanged failure.

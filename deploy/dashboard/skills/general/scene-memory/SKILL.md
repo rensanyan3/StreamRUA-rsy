@@ -1,0 +1,1 @@
+Keep the requested source, receiver, and evidence of completed subgoals distinct. Match versioned scene refs to current views after occlusion. A new location does not change the identity. Never substitute a distractor. Treat old plans as proposals, only receipts as executed.
