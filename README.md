@@ -65,7 +65,7 @@ flowchart TD
 1. 在 Linux / WSL2 中准备 Python 3.10、venv、Git、curl、编译工具、EGL/OpenGL 和可用的 NVIDIA 驱动。原环境使用 Python 3.10.16、PyTorch 2.7.1 + CUDA 12.6、MuJoCo 3.3.2、robosuite 1.4.1。确认 `nvidia-smi` 能看到显卡。
 
 ```bash
-git clone https://github.com/rensanyan3/StreamRUA.git ~/StreamRUA
+git clone https://github.com/rensanyan3/StreamRUA-rsy.git ~/StreamRUA
 cd ~/StreamRUA
 mkdir -p deploy/sam3
 ```
